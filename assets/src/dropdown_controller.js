@@ -9,6 +9,8 @@ export default class extends Controller {
         placement: String,
         offsetSkidding: {Number, default: 0},
         offsetDistance: {Number, default: 10},
+        fallbackPlacements: {type: Array, default: ['right-start', 'left-start', 'bottom-start', 'bottom-end', 'top-start']},
+        overlapDistance: Number,
     }
     static targets = ['button', 'content', 'icon']
 
@@ -29,9 +31,11 @@ export default class extends Controller {
             onShow: () => {
                 target.querySelector('[data-dropdown-autofocus]')?.focus()
                 this.rotateIcon(true)
+                trigger.setAttribute('aria-expanded', 'true')
             },
             onHide: () => {
                 this.rotateIcon(false)
+                trigger.setAttribute('aria-expanded', 'false')
                 document.querySelectorAll(`.${CSS.escape(childClass)}`).forEach(child => {
                     let instance = window.FlowbiteInstances.getInstance('Dropdown', child.id)
                     if (instance?.isVisible()) instance.hide()
@@ -45,23 +49,64 @@ export default class extends Controller {
 
         let dropdown = new Dropdown(target, trigger, options, instanceOptions);
 
-        if (target.matches('[data-dropdown-target="content"]')) {
-            dropdown._popperInstance.setOptions(popperOptions => ({
-                ...popperOptions,
-                strategy: 'fixed',
-                modifiers: [
-                    ...popperOptions.modifiers,
-                    {name: 'flip', options: {fallbackPlacements: ['right-start', 'left-start', 'bottom-start', 'bottom-end', 'top-start']}},
-                    {name: 'preventOverflow', options: {padding: 8, altAxis: true, tether: true}},
-                ]
-            }))
+        if (!target.matches('[data-dropdown-target="content"]')) return
 
-            document.body.appendChild(target)
+        dropdown._popperInstance.setOptions(popperOptions => ({
+            ...popperOptions,
+            strategy: 'fixed',
+            modifiers: [
+                ...popperOptions.modifiers,
+                {name: 'flip', options: {fallbackPlacements: this.fallbackPlacementsValue}},
+                {name: 'preventOverflow', options: {padding: 8, altAxis: true, tether: true}},
+                {name: 'aboveWhenOverlapping', enabled: this.hasOverlapDistanceValue, phase: 'main', requires: ['preventOverflow'], fn: ({state}) => this.moveAboveWhenOverlapping(state)},
+            ]
+        }))
+
+        this.dropdown = dropdown
+        this.content = target
+        this.nested = this.ancestorIds().length > 0
+        this.inlineQuery = window.matchMedia('(width < 48rem)')
+        this.layout = () => this.applyLayout()
+        this.inlineQuery.addEventListener('change', this.layout)
+        this.applyLayout()
+    }
+
+    disconnect() {
+        this.inlineQuery?.removeEventListener('change', this.layout)
+    }
+
+    applyLayout() {
+        let inline = this.nested && this.inlineQuery.matches
+
+        if (this.dropdown.isVisible()) this.dropdown.hide()
+        this.content.removeAttribute('style')
+        this.dropdown._popperInstance.setOptions(popperOptions => ({
+            ...popperOptions,
+            modifiers: [...popperOptions.modifiers, {name: 'applyStyles', enabled: !inline}],
+        }))
+
+        this.content.toggleAttribute('data-dropdown-inline', inline)
+
+        if (!inline) {
+            document.body.appendChild(this.content)
+            return
         }
+
+        this.element.appendChild(this.content)
+    }
+
+    moveAboveWhenOverlapping(state) {
+        let offsets = state.modifiersData.popperOffsets
+        let reference = state.rects.reference
+
+        if (offsets.x >= reference.x + reference.width) return
+
+        offsets.y = reference.y - state.rects.popper.height - this.overlapDistanceValue
     }
 
     toggle() {
         if (!this.hasContentTarget) return
+        if (this.dropdown) return
         this.contentTarget.hidden = !this.contentTarget.hidden
         this.rotateIcon(!this.contentTarget.hidden)
     }
