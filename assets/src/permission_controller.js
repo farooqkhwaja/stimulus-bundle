@@ -23,12 +23,18 @@ export default class extends Controller {
     }
     static classes = ['locked']
 
+    initialize() {
+        // Default permissions never change; locked ones are only on because of a chosen group
+        this.defaults = new WeakSet()
+        this.locked = new WeakSet()
+    }
+
     connect() {
         // What the groups chosen on load give is locked; any other disabled checkbox is a default permission
         const given = this.groupPermissions()
         this.checkboxes().forEach((checkbox) => {
             if (checkbox.disabled && !given.has(checkbox.value)) {
-                checkbox.dataset.permissionDefault = ''
+                this.defaults.add(checkbox)
             }
         })
         this.lockGroups()
@@ -106,19 +112,19 @@ export default class extends Controller {
         const given = this.groupPermissions()
 
         this.checkboxes().forEach((checkbox) => {
-            if ('permissionDefault' in checkbox.dataset) {
+            if (this.defaults.has(checkbox)) {
                 return
             }
             if (given.has(checkbox.value)) {
                 checkbox.checked = true
                 checkbox.disabled = true
-                checkbox.dataset.permissionLocked = ''
+                this.locked.add(checkbox)
                 this.markLocked(checkbox, true)
-            } else if ('permissionLocked' in checkbox.dataset) {
+            } else if (this.locked.has(checkbox)) {
                 // Freed: it was only on because of a group
                 checkbox.checked = false
                 checkbox.disabled = false
-                delete checkbox.dataset.permissionLocked
+                this.locked.delete(checkbox)
                 this.markLocked(checkbox, false)
             }
         })
@@ -128,7 +134,7 @@ export default class extends Controller {
         if (!this.hasLockedClass) {
             return
         }
-        const target = checkbox.closest('[data-permission-target="permission"]') ?? checkbox.parentElement
+        const target = this.permissionTargets.find((row) => row.contains(checkbox)) ?? checkbox.parentElement
         target?.classList.toggle(...this.lockedClasses, locked)
     }
 
