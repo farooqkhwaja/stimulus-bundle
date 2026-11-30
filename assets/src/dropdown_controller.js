@@ -45,18 +45,18 @@ export default class extends Controller {
 
         let dropdown = new Dropdown(target, trigger, options, instanceOptions);
 
-        if (this.hasContentTarget) {
+        if (target.matches('[data-dropdown-target="content"]')) {
             dropdown._popperInstance.setOptions(popperOptions => ({
                 ...popperOptions,
                 strategy: 'fixed',
                 modifiers: [
                     ...popperOptions.modifiers,
-                    {name: 'flip'},
+                    {name: 'flip', options: {fallbackPlacements: ['right-start', 'left-start', 'bottom-start', 'bottom-end', 'top-start']}},
                     {name: 'preventOverflow', options: {padding: 8, altAxis: true, tether: true}},
                 ]
             }))
 
-            document.body.appendChild(this.contentTarget)
+            document.body.appendChild(target)
         }
     }
 
