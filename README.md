@@ -179,6 +179,10 @@ registers its own `assets/controllers/map_controller.js` under the same name.
 | `worker-url`   | `/build/maplibre-gl/maplibre-gl-worker.mjs`   | URL of MapLibre's worker, only used with `style-url`. See below                             |
 | `attribution`  | `© Stadia Maps © OpenMapTiles © OpenStreetMap` | Plain text, never HTML. For links, use an `attribution` template instead                    |
 | `marker-click` | `visit`                                       | `visit`, `popup` or `none`, see below                                                       |
+| `cluster-radius` | `0`                                         | Above 0: markers within this many pixels of each other merge into one cluster that shows their count. Zooming in splits them; a click on a cluster zooms in on it. Markers that still cover each other at `max-zoom` (e.g. on one address) stay a cluster; a click fans them out in a circle, a click on the map or a zoom folds them back. Fanned out legs have the class `map-spider-leg` |
+| `cluster-min-size` | `28`                                      | Diameter in pixels of a cluster of 2 markers; it grows with the number of markers in it      |
+| `cluster-max-size` | `64`                                      | Largest diameter in pixels of a cluster                                                     |
+| `overlap-radius` | `12`                                        | Distance in pixels at `max-zoom` under which markers count as covering each other           |
 
 Each marker is an object; only `lat` and `lng` are required:
 
@@ -203,6 +207,10 @@ targets that Twig rendered and escaped:
 - `icon`: one root element, usually an icon. Add `data-map-icon="office"` to
   pick it per marker with `icon`. Without an icon template, markers are plain
   Leaflet circle markers.
+- `cluster`: one root element, the dot of a cluster. The controller sets its
+  width and height and puts the count as text in its
+  `[data-map-cluster-count]` descendant, or in the root itself. Without it,
+  clusters are plain blue dots.
 - `popup`: one root element. Descendants with `data-map-field="name"` get that
   marker key as text. Without it, the popup is the `name` as text.
 - `attribution`: the attribution with links, e.g.
