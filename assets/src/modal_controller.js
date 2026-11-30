@@ -37,7 +37,7 @@ export default class extends Controller {
             if (sizeValue === '7xl') wrapper.classList.add('max-w-7xl')
 
             let title = target.querySelector('#modal-title')
-            title.innerHTML = titleValue
+            title.textContent = titleValue ?? ''
 
             let frame = document.getElementById(frameValue)
             frame.setAttribute('src', srcValue)
