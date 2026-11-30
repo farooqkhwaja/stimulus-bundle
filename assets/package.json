@@ -86,6 +86,12 @@
         "fetch": "lazy",
         "enabled": false
       },
+      "permission": {
+        "main": "src/permission_controller.js",
+        "name": "permission",
+        "fetch": "lazy",
+        "enabled": false
+      },
       "reset-search": {
         "main": "src/reset_search_controller.js",
         "name": "reset-search",

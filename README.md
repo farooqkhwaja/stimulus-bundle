@@ -56,6 +56,7 @@ namespace:
 | `map`             | lazy  | no      | `leaflet.css`      |
 | `marker`          | lazy  | yes     |                    |
 | `modal`           | lazy  | yes     |                    |
+| `permission`      | lazy  | yes     |                    |
 | `reset-search`    | lazy  | yes     |                    |
 | `resizable-table` | eager | yes     |                    |
 | `select`          | lazy  | no      | `tom-select.css`, `select.css` |
@@ -272,6 +273,65 @@ from another controller through
 Despite the name, `marker` is unrelated to `map`: it inserts text placeholders
 into an editor by dispatching `insert:marker` to the element its `target`
 selector points to. Enabling one does not require the other.
+
+### `permission`
+
+A list of permission checkboxes, as on a permission group or a user form.
+Every part is optional: use only the targets you need.
+
+| Target       | Does                                                                                          |
+|--------------|-----------------------------------------------------------------------------------------------|
+| `search`     | Typing hides the permissions whose name and description don't contain the text (any case)     |
+| `permission` | One row per permission, with its checkbox; `data-permission` and `data-description` are searched |
+| `toggle`     | Switches every free permission on, or off again once they all are; its text follows           |
+| `groups`     | A (multiple) select of permission groups, each option with its permissions as JSON in `data-permissions` |
+| `clear`      | Switches every free permission off and empties the groups (also a Tom Select)                 |
+
+The permissions of the chosen groups are switched on and locked, and freed
+again when their last group is taken away. A checkbox that is disabled on load
+and not given by a chosen group is a default permission: it never changes.
+Toggle and clear only touch free permissions.
+
+Permission group form (search and select all):
+
+```twig
+<div data-controller="permission" data-action="change->permission#update"
+     data-permission-select-label-value="Select all"
+     data-permission-deselect-label-value="Deselect all">
+    <input type="search" data-permission-target="search" data-action="input->permission#filter">
+    <button type="button" data-permission-target="toggle" data-action="permission#toggleAll">Select all</button>
+    {% for permission in permissions %}
+        <div data-permission-target="permission" data-permission="{{ permission.title }}" data-description="{{ permission.description }}">
+            <input type="checkbox" name="permissions[]" value="{{ permission.key }}">
+        </div>
+    {% endfor %}
+</div>
+```
+
+User form (groups give permissions):
+
+```php
+->add('permissionGroups', EntityType::class, [
+    'multiple' => true,
+    'attr' => ['data-permission-target' => 'groups', 'data-action' => 'change->permission#groupsChanged'],
+    'choice_attr' => fn (PermissionGroup $group) => ['data-permissions' => json_encode($group->getPermissions())],
+])
+```
+
+```twig
+<div data-controller="permission" data-permission-locked-class="opacity-50">
+    <button type="button" data-permission-target="clear" data-action="permission#clear">Clear permissions</button>
+    {{ form_row(form.permissionGroups) }}
+    {{ form_row(form.permissions) }}
+</div>
+```
+
+| Value / class   | Default        | Applies to                                                       |
+|-----------------|----------------|------------------------------------------------------------------|
+| `select-label`  | `Select all`   | Text of the toggle while not every free permission is on        |
+| `deselect-label`| `Deselect all` | Text of the toggle once every free permission is on             |
+| `delay`         | `300`          | Milliseconds the search waits after typing                       |
+| `locked` class  |                | Added to the row (or the checkbox's parent) of a locked permission |
 
 ### `select`
 
