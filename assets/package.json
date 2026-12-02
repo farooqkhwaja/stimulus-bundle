@@ -86,9 +86,9 @@
         "fetch": "lazy",
         "enabled": false
       },
-      "permission": {
-        "main": "src/permission_controller.js",
-        "name": "permission",
+      "permissions": {
+        "main": "src/permissions_controller.js",
+        "name": "permissions",
         "fetch": "lazy",
         "enabled": false
       },
